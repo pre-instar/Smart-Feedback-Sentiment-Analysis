@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>SmartFeedback Dashboard</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial; margin: 24px; }
+    .row { display: flex; gap: 24px; flex-wrap: wrap; }
+    .card { border: 1px solid #ddd; border-radius: 8px; padding: 16px; flex: 1 1 320px; }
+    .kpi { font-size: 28px; font-weight: 700; }
+    label { margin-right: 8px; }
+    input, select, button { padding: 6px 8px; margin-right: 8px; }
+  </style>
+</head>
+<body>
+  <h1>SmartFeedback</h1>
+
+  <!-- Filter form -->
+  <form id="filters">
+    <label for="product_id">Product ID:</label>
+    <input id="product_id" name="product_id" placeholder="e.g. P100" />
+
+    <label for="platform">Platform:</label>
+    <input id="platform" name="platform" placeholder="Amazon" />
+
+    <label for="from_date">From:</label>
+    <input id="from_date" name="from" type="date" />
+
+    <label for="to_date">To:</label>
+    <input id="to_date" name="to" type="date" />
+
+    <button id="apply" type="submit">Apply</button>
+  </form>
+
+  <div class="row">
+    <div class="card">
+      <div>Total Reviews</div>
+      <div id="kpi-total" class="kpi">—</div>
+    </div>
+    <div class="card">
+      <div>Avg Rating</div>
+      <div id="kpi-rating" class="kpi">—</div>
+    </div>
+    <div class="card">
+      <div>Avg Sentiment (compound)</div>
+      <div id="kpi-compound" class="kpi">—</div>
+    </div>
+  </div>
+
+  <div class="row" style="margin-top:24px;">
+    <div class="card">
+      <h3>Label Mix</h3>
+      <canvas id="pie"></canvas>
+    </div>
+    <div class="card">
+      <h3>Trend</h3>
+      <label for="bucket">Time Range:</label>
+      <select id="bucket" name="bucket">
+        <option value="week" selected>Week</option>
+        <option value="day">Day</option>
+        <option value="month">Month</option>
+      </select>
+      <canvas id="line"></canvas>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    function getFilters() {
+      return {
+        product_id: document.getElementById("product_id").value.trim(),
+        platform: document.getElementById("platform").value.trim(),
+        from: document.getElementById("from_date").value,
+        to: document.getElementById("to_date").value
+      };
+    }
+
+    function qs(params) {
+      const p = new URLSearchParams();
+      for (const k in params) {
+        if (params[k]) p.set(k, params[k]);
+      }
+      return p.toString();
+    }
+
+    async function fetchJSON(url) {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(await res.text());
+      return res.json();
+    }
+
+    let pieChart, lineChart;
+
+    async function load() {
+      const filters = getFilters();
+      const bucket = document.getElementById("bucket").value;
+
+      // Summary
+      const summary = await fetchJSON("/metrics/summary?" + qs(filters));
+      document.getElementById("kpi-total").textContent = summary.total ?? "0";
+      document.getElementById("kpi-rating").textContent = summary.avg_rating ?? "—";
+      document.getElementById("kpi-compound").textContent = summary.avg_compound ?? "—";
+
+      // Pie chart
+      const labels = ["positive", "neutral", "negative"];
+      const pieData = labels.map(l => summary.labels[l] || 0);
+      if (pieChart) pieChart.destroy();
+      pieChart = new Chart(document.getElementById("pie").getContext("2d"), {
+        type: "pie",
+        data: { labels, datasets: [{ data: pieData }] },
+        options: { responsive: true, plugins: { legend: { position: "bottom" } } }
+      });
+
+      // Trend
+      const trend = await fetchJSON("/metrics/trend?" + qs(filters) + "&bucket=" + bucket);
+      const x = trend.points.map(p => p.bucket);
+      const pos = trend.points.map(p => p.positive);
+      const neu = trend.points.map(p => p.neutral);
+      const neg = trend.points.map(p => p.negative);
+      if (lineChart) lineChart.destroy();
+      lineChart = new Chart(document.getElementById("line").getContext("2d"), {
+        type: "line",
+        data: {
+          labels: x,
+          datasets: [
+            { label: "Positive", data: pos },
+            { label: "Neutral", data: neu },
+            { label: "Negative", data: neg }
+          ]
+        },
+        options: { responsive: true, plugins: { legend: { position: "bottom" } } }
+      });
+    }
+
+    // Prevent form submit and use JS filtering
+    document.getElementById("filters").addEventListener("submit", function(e) {
+      e.preventDefault();
+      load();
+    });
+
+    document.getElementById("bucket").addEventListener("change", load);
+
+    load();
+  </script>
+</body>
+</html>

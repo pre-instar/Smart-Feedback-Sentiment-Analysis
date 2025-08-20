@@ -1,0 +1,11 @@
+review_id,product_id,product_name,platform,rating,review_text,review_date
+1,P100,Noise Buds VS102,Amazon,5,"Battery life is awesome, super comfy.",2024-11-12
+2,P100,Noise Buds VS102,Amazon,2,"Cuts out randomly and mic is bad.",2024-11-18
+3,P200,Boat Airdopes 131,Flipkart,4,"Good for the price, bass is punchy.",2025-01-03
+4,P200,Boat Airdopes 131,Flipkart,1,"Left earbud died in a week.",2025-01-10
+5,P300,OnePlus Bullets Z2,Amazon,3,"Okay-ish. Not great, not terrible.",2025-02-14
+6,P300,OnePlus Bullets Z2,Amazon,5,"Calls are crystal clear!",2025-02-20
+7,P100,Noise Buds VS102,Amazon,4,"Lightweight and stable connection.",2025-03-01
+8,P200,Boat Airdopes 131,Flipkart,2,"Painful fit after 30 mins.",2025-03-08
+9,P300,OnePlus Bullets Z2,Amazon,4,"Fast pairing, decent sound.",2025-03-12
+10,P100,Noise Buds VS102,Amazon,1,"Worst purchase. Returning tomorrow.",2025-03-20
